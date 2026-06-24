@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1a1d21">
+<title>Calibración AccuLoad</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root {
+  --bg: #14161a;
+  --surface: #1d2024;
+  --surface-2: #242830;
+  --border: #34383f;
+  --text: #f0f1f3;
+  --text-dim: #8d939c;
+  --accent: #ff8a3d;
+  --accent-dim: #5a3a22;
+  --good: #4caf7d;
+  --good-bg: #173326;
+  --warn: #e0574a;
+  --warn-bg: #3a1c19;
+  --radius: 14px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+body { padding-bottom: 100px; }
+
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--bg);
+  padding: 18px 18px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.topbar h1 { font-size: 18px; font-weight: 700; margin: 0 0 2px; letter-spacing: -0.01em; }
+.topbar .sub { font-size: 12px; color: var(--text-dim); }
+
+.screen { padding: 16px; display: none; }
+.screen.active { display: block; }
+
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+}
+.card-title {
+  font-size: 12.5px; font-weight: 700; color: var(--text-dim);
+  text-transform: uppercase; letter-spacing: 0.04em;
+  margin-bottom: 12px;
+}
+
+.field { margin-bottom: 14px; }
+.field:last-child { margin-bottom: 0; }
+.field label { display: block; font-size: 12.5px; color: var(--text-dim); margin-bottom: 6px; }
+.field input, .field select {
+  width: 100%;
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 13px 14px;
+  font-size: 17px;
+  color: var(--text);
+  font-weight: 600;
+  font-family: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.field select { font-size: 13px; padding-right: 30px; background-size: 16px; background-position: right 10px center; }
+.field select {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238d939c' stroke-width='2'><polyline points='6 9 12 15 18 9'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 18px;
+}
+.field input:focus, .field select:focus { outline: none; border-color: var(--accent); }
+.field input::placeholder { color: #565b63; font-weight: 400; }
+.field .hint { font-size: 11px; color: var(--text-dim); margin-top: 5px; line-height: 1.4; }
+
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.run-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+}
+.run-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.run-head .run-num { font-size: 14px; font-weight: 700; color: var(--accent); }
+.run-result {
+  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 4px;
+  font-size: 12px; color: var(--text-dim);
+}
+.run-result .factor-val { font-size: 16px; font-weight: 700; color: var(--text); }
+
+.btn {
+  display: block; width: 100%;
+  border: none; border-radius: 12px;
+  padding: 14px;
+  font-size: 15px; font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+.btn.primary { background: var(--accent); color: #1a0f04; font-weight: 700; }
+.btn.ghost { background: none; border: 1px solid var(--border); color: var(--text-dim); }
+
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  z-index: 30;
+}
+.nav-btn {
+  flex: 1; text-align: center; padding: 8px 4px;
+  color: var(--text-dim); font-size: 10.5px; font-weight: 600;
+  border: none; background: none; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.nav-btn.active { color: var(--accent); }
+.nav-btn .icon { font-size: 19px; line-height: 1; }
+
+.result-box {
+  background: var(--good-bg);
+  border: 1.5px solid var(--good);
+  border-radius: var(--radius);
+  padding: 18px 16px;
+  text-align: center;
+  margin-bottom: 12px;
+}
+.result-box.result-warn { background: var(--warn-bg); border-color: var(--warn); }
+.result-box .label { font-size: 12px; color: #9fd9b9; margin-bottom: 6px; font-weight: 600; }
+.result-box.result-warn .label { color: #f0a8a0; }
+.result-box .value { font-size: 34px; font-weight: 800; color: #d9f5e4; letter-spacing: -0.01em; }
+.result-box.result-warn .value { color: #fbdcd8; }
+.result-box .param { font-size: 12px; color: #9fd9b9; margin-top: 6px; }
+.result-box.result-warn .param { color: #f0a8a0; }
+
+.status-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11.5px; font-weight: 700; padding: 4px 10px;
+  border-radius: 20px;
+}
+.status-pill.ok { background: var(--good-bg); color: var(--good); }
+.status-pill.warn { background: var(--warn-bg); color: var(--warn); }
+
+.stat-row { display: flex; justify-content: space-between; padding: 7px 0; font-size: 13px; border-bottom: 1px solid var(--border); }
+.stat-row:last-child { border-bottom: none; }
+.stat-row .k { color: var(--text-dim); }
+.stat-row .v { font-weight: 700; }
+
+.steps { padding-left: 0; margin: 0; counter-reset: step; }
+.steps li {
+  list-style: none; counter-increment: step;
+  display: flex; gap: 10px; margin-bottom: 12px; font-size: 13px; line-height: 1.45; color: #d4d6d9;
+}
+.steps li::before {
+  content: counter(step);
+  flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--accent-dim); color: var(--accent);
+  font-size: 12px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.empty-state { text-align: center; padding: 30px 16px; color: var(--text-dim); }
+.empty-state .big { font-size: 32px; margin-bottom: 8px; }
+
+.toast {
+  position: fixed; bottom: 90px; left: 16px; right: 16px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 16px; font-size: 13px;
+  text-align: center; z-index: 40;
+  transform: translateY(20px); opacity: 0; transition: all .25s ease;
+  pointer-events: none;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+.offline-badge { display: none; font-size: 11px; color: var(--text-dim); margin-top: 4px; }
+.offline-badge.show { display: block; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>Calibración AccuLoad</h1>
+  <div class="sub">Método Serafín — API Chapter 11.1 completo</div>
+  <div class="offline-badge" id="offlineBadge">📴 Sin conexión — funcionando normal, todo el cálculo es local</div>
+</div>
+
+<!-- ===== PANTALLA: DATOS ===== -->
+<div class="screen active" id="screen-datos">
+  <div class="card">
+    <div class="card-title">Identificación</div>
+    <div class="row2">
+      <div class="field"><label>Brazo</label><input type="text" id="f_brazo" placeholder="Ej. 3341"></div>
+      <div class="field"><label>Producto</label><input type="text" id="f_producto" placeholder="Ej. Extra"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Técnico</label><input type="text" id="f_tecnico" placeholder="Nombre"></div>
+      <div class="field"><label>Terminal</label><input type="text" id="f_terminal" placeholder="Ej. Pascuales"></div>
+    </div>
+    <div class="field"><label>N° de Serie del medidor</label><input type="text" id="f_nserie" placeholder="Ej. LK361S"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Datos base de calibración</div>
+    <div class="field">
+      <label>API corregido del producto (a 60°F)</label>
+      <input type="number" id="f_api" inputmode="decimal" step="0.1" placeholder="Ej. 54.9">
+      <div class="hint">Según certificado de calidad del combustible. La app calcula K0, K1 y α automáticamente.</div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>Capacidad nominal Serafín (gal)</label>
+        <input type="number" id="f_capacidad" inputmode="decimal" value="500">
+      </div>
+      <div class="field">
+        <label>Pulg³ por línea del visor</label>
+        <input type="number" id="f_pulg3xlinea" inputmode="decimal" step="0.01" placeholder="Ej. 25">
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>Tipo de metal del Serafín</label>
+        <select id="f_metal">
+          <option value="Acero Inoxidable">Acero Inoxidable</option>
+          <option value="Acero al Carbono">Acero al Carbono</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Temp. referencia (°F)</label>
+        <input type="number" id="f_tempref" inputmode="decimal" value="60">
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>Meter Factor inicial</label>
+        <input type="number" id="f_mfinicial" inputmode="decimal" step="0.0001" placeholder="Ej. 1.0009">
+      </div>
+      <div class="field">
+        <label>Flujo de calibración (GPM)</label>
+        <input type="number" id="f_flujo" inputmode="decimal" placeholder="Ej. 400">
+      </div>
+    </div>
+  </div>
+
+  <button class="btn primary" onclick="goToScreen('pasadas')" style="margin-top:4px">Continuar a las pasadas →</button>
+</div>
+
+<!-- ===== PANTALLA: PASADAS ===== -->
+<div class="screen" id="screen-pasadas">
+  <div id="pasadasContainer"></div>
+
+  <div class="card" id="consistencyCard" style="display:none">
+    <div class="card-title">Repetibilidad entre pasadas</div>
+    <div class="stat-row"><span class="k">Pasadas válidas</span><span class="v" id="stat_n">0</span></div>
+    <div class="stat-row"><span class="k">Promedio Factor</span><span class="v" id="stat_avg">—</span></div>
+    <div class="stat-row"><span class="k">Desviación</span><span class="v" id="stat_dev">—</span></div>
+    <div class="stat-row"><span class="k">Estado</span><span class="v" id="stat_status">—</span></div>
+  </div>
+</div>
+
+<!-- ===== PANTALLA: RESULTADO ===== -->
+<div class="screen" id="screen-resultado">
+  <div id="resultContent"></div>
+</div>
+
+<!-- ===== PANTALLA: GUÍA ===== -->
+<div class="screen" id="screen-guia">
+  <div class="card">
+    <div class="card-title">Procedimiento de campo (resumen)</div>
+    <ol class="steps">
+      <li>Purgue el Serafín y la línea de prueba antes de empezar.</li>
+      <li>Registre el Meter Factor que está actualmente cargado en el AccuLoad.</li>
+      <li>Llene el Serafín a través del brazo y caudal de calibración. Anote el volumen y temperatura que reportó el AccuLoad.</li>
+      <li>Lea el visor del Serafín: líneas en positivo si quedó por encima de la marca de 500 gal, negativo si quedó por debajo.</li>
+      <li>Mida la temperatura del producto dentro del Serafín.</li>
+      <li>Drene completamente el Serafín y repita hasta completar las 4 pasadas.</li>
+      <li>Verifique que la Repetibilidad marque "ACEPTABLE" antes de cargar el Nuevo Meter Factor.</li>
+      <li>Cargue el resultado en Product Parameter 421 del AccuLoad y verifique con una pasada adicional.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <div class="card-title">Método de cálculo</div>
+    <p style="font-size:12.5px;color:#bcc0c5;line-height:1.55;margin:0 0 10px">
+      Factor = Vol.Corr. Probador ÷ Vol.Corr. AccuLoad, donde ambos volúmenes se corrigen por temperatura (Ctl) usando
+      las constantes K0/K1 del API del producto (API Chapter 11.1), y el volumen del Probador además se corrige por
+      la expansión térmica del metal del Serafín (Cts).
+    </p>
+    <p style="font-size:12.5px;color:#bcc0c5;line-height:1.55;margin:0">
+      Nuevo Meter Factor = Promedio de los 4 Factores × Meter Factor inicial. Basado en Smith Meter AccuLoad
+      Calculations (TP06004) y formato institucional de calibración.
+    </p>
+  </div>
+</div>
+
+<div class="bottom-nav">
+  <button class="nav-btn active" data-screen="datos" onclick="goToScreen('datos')"><span class="icon">📋</span>Datos</button>
+  <button class="nav-btn" data-screen="pasadas" onclick="goToScreen('pasadas')"><span class="icon">🧪</span>Pasadas</button>
+  <button class="nav-btn" data-screen="resultado" onclick="goToScreen('resultado')"><span class="icon">✓</span>Resultado</button>
+  <button class="nav-btn" data-screen="guia" onclick="goToScreen('guia')"><span class="icon">📖</span>Guía</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
